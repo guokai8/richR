@@ -32,7 +32,10 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # BH 1.93.0-1 breaks the source build of BiocParallel 1.46.0
+          # (Bioconductor 3.23), which fgsea imports. Pin BH until a fixed
+          # BiocParallel is released, then drop the pin.
+          extra-packages: any::rcmdcheck, BH@1.90.0-1
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
