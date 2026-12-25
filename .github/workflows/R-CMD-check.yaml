@@ -30,6 +30,15 @@ jobs:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
 
+      # BH 1.93.0-1 breaks the source build of BiocParallel 1.46.0
+      # (Bioconductor 3.23), which fgsea imports. Install the previous BH
+      # first; setup-r-dependencies keeps an installed version. Drop this
+      # step once a fixed BiocParallel is released.
+      - name: Pin BH on Linux
+        if: runner.os == 'Linux'
+        run: install.packages("https://cran.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz", repos = NULL, type = "source")
+        shell: Rscript {0}
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
