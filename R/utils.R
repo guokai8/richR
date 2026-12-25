@@ -554,7 +554,7 @@ overlap <- function(x, y) {
 .get_kg_dat <- function(builtin = TRUE) {
   bundled <- function() {
     kegg_env <- new.env(parent = emptyenv())
-    data("kegg", envir = kegg_env)
+    utils::data("kegg", package = "richR", envir = kegg_env)
     kegg_env$kegg.db
   }
   if (isTRUE(builtin)) {
@@ -585,7 +585,7 @@ overlap <- function(x, y) {
 #' @keywords internal
 .get_kgm.data <- function() {
   mod_env <- new.env(parent = emptyenv())
-  data("module", envir = mod_env)
+  utils::data("module", package = "richR", envir = mod_env)
   return(mod_env$module)
 }
 
