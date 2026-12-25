@@ -117,6 +117,7 @@ test_that("annotation constructors record custom source and normalization histor
 })
 
 test_that("package-backed constructors retain observed provider provenance", {
+  skip_if_not_installed("org.Hs.eg.db")
   go_rows <- data.frame(GeneID = c("A", NA_character_), GOALL = c("GO:1", "GO:2"),
                         ONTOLOGYALL = c("BP", "BP"), Annot = c("term", "term"))
   go <- expect_warning(testthat::with_mocked_bindings(
@@ -207,6 +208,7 @@ test_that("KEGG module constructor records its actual membership provider", {
 })
 
 test_that("GO constructor normalizes duplicate rows from the actual helper path", {
+  skip_if_not_installed("org.Hs.eg.db")
   go <- testthat::with_mocked_bindings(
     select = function(x, keys, keytype, columns) {
       data.frame(GeneID = c("1", "1", "2"), GOALL = "GO:1",
