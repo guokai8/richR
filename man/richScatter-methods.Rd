@@ -132,7 +132,7 @@ richScatter(
 
 \item{high}{high-end gradient colour}
 
-\item{point.size}{point size}
+\item{point.size}{point size (default 3)}
 
 \item{label.size}{label text size}
 

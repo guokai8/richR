@@ -2,7 +2,7 @@
 % Please edit documentation in R/ggplots_new.R
 \name{ggvolcano_internal}
 \alias{ggvolcano_internal}
-\title{Volcano plot of GSEA gene sets}
+\title{Volcano plot of enrichment results}
 \usage{
 ggvolcano_internal(
   resultFis,
@@ -23,29 +23,29 @@ ggvolcano_internal(
 )
 }
 \arguments{
-\item{resultFis}{data.frame with GSEA or ORA results (columns vary; NES/pval/padj for GSEA, FoldEnrichment/Pvalue/Padj for ORA)}
+\item{resultFis}{data.frame with enrichment results}
 
 \item{top}{max number of top terms to display (default 50)}
 
 \item{pvalue}{p-value cutoff}
 
-\item{padj}{adjusted-p cutoff (overrides \code{pvalue} when supplied)}
+\item{padj}{adjusted-p cutoff}
 
-\item{usePadj}{logical, use adjusted p-value column for significance (default TRUE)}
+\item{usePadj}{colour by adjusted p-value?}
 
-\item{low}{colour for down-regulated (negative-effect) points (default \code{"#2166ac"})}
+\item{low}{low-end gradient colour}
 
-\item{mid}{colour at zero effect (default \code{"white"})}
+\item{mid}{midpoint gradient colour}
 
-\item{high}{colour for up-regulated (positive-effect) points (default \code{"#b2182b"})}
+\item{high}{high-end gradient colour}
 
-\item{size.range}{numeric length-2, min/max point sizes mapped from -log10(p) (default \code{c(2, 8)})}
+\item{size.range}{point-size range for significance mapping}
 
-\item{label.size}{font size for point labels (default 3)}
+\item{label.size}{text label size}
 
-\item{label.top}{number of top terms to label (default 5)}
+\item{label.top}{number of top terms to label}
 
-\item{short}{logical, shorten term names via \code{.paste.char()} (default FALSE)}
+\item{short}{shorten term names}
 
 \item{filename}{if non-NULL, save the plot to this file}
 
@@ -57,6 +57,6 @@ ggvolcano_internal(
 a ggplot2 object
 }
 \description{
-Scatter NES vs significance, highlighting significant gene sets.
+Scatter effect size versus significance for ORA and GSEA results.
 }
 \keyword{internal}

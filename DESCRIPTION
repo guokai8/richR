@@ -36,12 +36,15 @@ Imports:
     rlang,
     S4Vectors,
     sna,
-    tidyr
+    tidyr,
+    digest,
+    jsonlite
 LinkingTo: Rcpp
 Suggests:
     knitr,
     testthat,
     rmarkdown,
+    BiocParallel,
     plotly,
     org.Hs.eg.db,
     reactome.db

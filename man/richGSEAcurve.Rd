@@ -124,14 +124,14 @@ gene<-rnorm(1000)
 names(gene)<-name
 res<-richGSEA(gene,object = hsako)
 # Plot with directional coloring (default)
-richGSEAcurve(object = hsako, gseaRes = res, show_direction = TRUE)
+plotGSEA(object = hsako, gseaRes = res, show_direction = TRUE)
 # Plot specific pathways
-richGSEAcurve(object = hsako, gseaRes = res,
+plotGSEA(object = hsako, gseaRes = res,
          pathways = c("MAPK signaling pathway", "PI3K-Akt signaling pathway"))
 # Plot pathways matching pattern
-richGSEAcurve(object = hsako, gseaRes = res, pathway_pattern = "signaling")
+plotGSEA(object = hsako, gseaRes = res, pathway_pattern = "signaling")
 # Traditional multi-color approach
-richGSEAcurve(object = hsako, gseaRes = res, show_direction = FALSE)
+plotGSEA(object = hsako, gseaRes = res, show_direction = FALSE)
 }
 }
 \author{

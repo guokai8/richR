@@ -39,6 +39,10 @@ ggtermsim_internal(
 
 \item{label.size}{text label size}
 
+\item{sim.cutoff}{minimum Jaccard similarity to draw an edge (0-1)}
+
+\item{size.range}{point size range for gene count mapping}
+
 \item{short}{shorten long term names}
 
 \item{sep}{separator for gene IDs}

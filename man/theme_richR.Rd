@@ -21,10 +21,10 @@ publication-quality figures with legible fonts and minimal clutter.
 \examples{
 \dontrun{
 library(ggplot2)
-richDot(res) + theme_richR()
+ggdot(res) + theme_richR()
 
 # Larger fonts for presentations
-richBar(res) + theme_richR(base_size = 16)
+ggbar(res) + theme_richR(base_size = 16)
 }
 }
 \author{

@@ -140,7 +140,7 @@ richVolcano(
 
 \item{high}{high-end gradient colour (positive effect)}
 
-\item{size.range}{size range for -log10(p) mapping}
+\item{size.range}{point-size range for significance mapping}
 
 \item{label.size}{label text size}
 

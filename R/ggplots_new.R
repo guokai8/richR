@@ -44,7 +44,7 @@ gglollipop_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   neg_log <- if (isTRUE(usePadj) && "Padj" %in% names(resultFis)) -log10(resultFis$Padj) else -log10(resultFis$Pvalue)
   resultFis$neg_log_p <- neg_log
@@ -70,22 +70,22 @@ gglollipop_internal <- function(resultFis,
 #  2. ggvolcano — Volcano plot for GSEA results (NES vs -log10 padj)
 # ============================================================
 
-#' Volcano plot of GSEA gene sets
+#' Volcano plot of enrichment results
 #'
-#' Scatter NES vs significance, highlighting significant gene sets.
+#' Scatter effect size versus significance for ORA and GSEA results.
 #'
-#' @param resultFis data.frame with GSEA or ORA results (columns vary; NES/pval/padj for GSEA, FoldEnrichment/Pvalue/Padj for ORA)
+#' @param resultFis data.frame with enrichment results
 #' @param top max number of top terms to display (default 50)
 #' @param pvalue p-value cutoff
-#' @param padj adjusted-p cutoff (overrides \code{pvalue} when supplied)
-#' @param usePadj logical, use adjusted p-value column for significance (default TRUE)
-#' @param low colour for down-regulated (negative-effect) points (default \code{"#2166ac"})
-#' @param mid colour at zero effect (default \code{"white"})
-#' @param high colour for up-regulated (positive-effect) points (default \code{"#b2182b"})
-#' @param size.range numeric length-2, min/max point sizes mapped from -log10(p) (default \code{c(2, 8)})
-#' @param label.size font size for point labels (default 3)
-#' @param label.top number of top terms to label (default 5)
-#' @param short logical, shorten term names via \code{.paste.char()} (default FALSE)
+#' @param padj adjusted-p cutoff
+#' @param usePadj colour by adjusted p-value?
+#' @param low low-end gradient colour
+#' @param mid midpoint gradient colour
+#' @param high high-end gradient colour
+#' @param size.range point-size range for significance mapping
+#' @param label.size text label size
+#' @param label.top number of top terms to label
+#' @param short shorten term names
 #' @param filename if non-NULL, save the plot to this file
 #' @param width figure width
 #' @param height figure height
@@ -109,7 +109,7 @@ ggvolcano_internal <- function(resultFis,
 
   resultFis <- .standardise_gsea_cols(resultFis)
   if (nrow(resultFis) > top) resultFis <- resultFis[seq_len(top), ]
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   # x-axis: log2(FoldEnrichment) for ORA, NES for GSEA
   is_gsea <- "NES" %in% names(resultFis)
@@ -200,7 +200,7 @@ ggcircbar_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   fill_val <- if (isTRUE(usePadj) && "Padj" %in% names(resultFis)) -log10(resultFis$Padj) else -log10(resultFis$Pvalue)
   resultFis$neg_log_p <- fill_val
@@ -246,16 +246,31 @@ ggNES_internal <- function(resultFis,
                            short      = FALSE,
                            filename   = NULL,
                            width      = 10,
-                           height     = 8) {
+                           height     = 8,
+                           .report_all = FALSE) {
 
+  # Standardization renames a legacy pathway column to Term. Preserve its
+  # actual identifiers only in the explicit report view used for accounting.
+  report_ids <- if (isTRUE(.report_all)) resultFis$pathway %||% resultFis$Term
   resultFis <- .standardise_gsea_cols(resultFis)
-  if (!is.null(padj))  resultFis <- resultFis[resultFis$Padj < padj, ]
+  if (isTRUE(.report_all)) resultFis$pathway <- as.character(report_ids)
+  submitted <- nrow(resultFis)
+  if (isTRUE(.report_all)) {
+    valid <- !is.na(resultFis$Term) & nzchar(as.character(resultFis$Term)) &
+      is.finite(resultFis$NES)
+    resultFis <- resultFis[valid, , drop = FALSE]
+  } else if (!is.null(padj))  resultFis <- resultFis[resultFis$Padj < padj, ]
   else                 resultFis <- resultFis[resultFis$Pvalue < pvalue, ]
 
   resultFis <- resultFis[order(resultFis$NES, decreasing = TRUE), ]
+  eligible <- nrow(resultFis)
   if (nrow(resultFis) > top) resultFis <- resultFis[seq_len(top), ]
+  if (isTRUE(.report_all)) {
+    .report_plot_selection(resultFis, eligible, submitted, "pathway")
+    if (!nrow(resultFis)) return(ggplot2::ggplot())
+  }
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   resultFis$direction <- ifelse(resultFis$NES > 0, "Up", "Down")
   resultFis$direction <- factor(resultFis$direction, levels = c("Down", "Up"))
@@ -284,14 +299,15 @@ ggNES_internal <- function(resultFis,
 #' Labeled scatter plot of enrichment results
 #'
 #' @param resultFis data.frame of enrichment results
-#' @param top number of top terms to display (default 20)
+#' @param top number of top terms to display (default 50)
 #' @param pvalue p-value cutoff
 #' @param padj adjusted-p cutoff
 #' @param usePadj colour by adjusted p-value?
 #' @param low low-end gradient colour
 #' @param high high-end gradient colour
-#' @param point.size point size (default 5)
+#' @param point.size point size (default 3)
 #' @param label.size text label size (default 3)
+#' @param label.top number of top terms to label
 #' @param short shorten long term names
 #' @param filename if non-NULL, save figure
 #' @param width figure width
@@ -315,7 +331,7 @@ ggscatter_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   # x-axis: log10(Annotated) — pathway size
   resultFis$log_annotated <- log10(resultFis$Annotated)
@@ -400,7 +416,7 @@ ggecdf_internal <- function(resultFis,
   resultFis <- resultFis[order(resultFis$NES), ]
   if (nrow(resultFis) > top) resultFis <- resultFis[seq_len(top), ]
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   resultFis$cum_rank <- cumsum(resultFis$NES) / sum(abs(resultFis$NES))
 
@@ -432,6 +448,8 @@ ggecdf_internal <- function(resultFis,
 #' @param low low-end gradient colour
 #' @param high high-end gradient colour
 #' @param label.size text label size
+#' @param sim.cutoff minimum Jaccard similarity to draw an edge (0-1)
+#' @param size.range point size range for gene count mapping
 #' @param short shorten long term names
 #' @param sep separator for gene IDs
 #' @param filename if non-NULL, save figure
@@ -457,7 +475,7 @@ ggtermsim_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) < 3) { message("Need at least 3 terms for MDS."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   # Jaccard similarity matrix
   gene_lists <- strsplit(as.character(resultFis$GeneID), split = sep)
@@ -574,7 +592,7 @@ gggenedot_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   melted <- .melt_gene_term(resultFis, fc = fc, sep = sep, max.genes = max.genes)
   if (nrow(melted) == 0) { message("No gene-term pairs."); return(invisible(NULL)) }
@@ -609,7 +627,7 @@ gggenedot_internal <- function(resultFis,
 #  9. gggeneheat — Gene–term heatmap
 # ============================================================
 
-#' Gene–term heatmap
+#' Gene-term heatmap
 #'
 #' Heatmap of fold-changes for genes in enriched terms.
 #'
@@ -619,9 +637,12 @@ gggenedot_internal <- function(resultFis,
 #' @param max.genes max genes per term to display (default 30)
 #' @param pvalue p-value cutoff
 #' @param padj adjusted-p cutoff
+#' @param usePadj colour by adjusted p-value?
 #' @param low colour for negative FC
 #' @param mid colour for zero FC
 #' @param high colour for positive FC
+#' @param na.fill fill for missing gene-term combinations
+#' @param border.color tile border colour
 #' @param label.cutoff absolute FC threshold above which gene labels are shown
 #' @param short shorten long term names
 #' @param sep separator for gene IDs
@@ -651,7 +672,7 @@ gggeneheat_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   melted <- .melt_gene_term(resultFis, fc = fc, sep = sep, max.genes = max.genes)
   if (nrow(melted) == 0) { message("No gene-term pairs."); return(invisible(NULL)) }
@@ -736,7 +757,7 @@ gggenebar_internal <- function(resultFis,
 
   resultFis <- .filter_and_top(resultFis, top = top, pvalue = pvalue, padj = padj)
   if (nrow(resultFis) == 0) { message("No significant terms to plot."); return(invisible(NULL)) }
-  if (isTRUE(short)) resultFis$Term <- vapply(resultFis$Term, function(x) .paste.char(x, n = 6), character(1))
+  resultFis <- .ora_display_terms(resultFis, short = short)
 
   # build gene label per term (first max.genes genes)
   resultFis$gene_label <- vapply(resultFis$GeneID, function(gid) {
@@ -777,6 +798,52 @@ gggenebar_internal <- function(resultFis,
   else                 df <- df[df$Pvalue < pvalue, , drop = FALSE]
   df <- df[!is.na(df$Pvalue), , drop = FALSE]
   if (nrow(df) > top) df <- df[seq_len(top), , drop = FALSE]
+  df
+}
+
+#' Display labels that stay unique per identifier
+#'
+#' A label shared by several of the given identifiers gets the identifier
+#' appended, so facets, legends and network nodes never merge distinct gene sets.
+#' @param ids identifiers to label
+#' @param id_pool,term_pool identifiers and their labels
+#' @keywords internal
+#' @noRd
+.gsea_display_labels <- function(ids, id_pool, term_pool) {
+  ids <- as.character(ids)
+  terms <- as.character(term_pool)[match(ids, as.character(id_pool))]
+  terms[is.na(terms)] <- ids[is.na(terms)]
+  u_ids <- unique(ids)
+  u_terms <- terms[match(u_ids, ids)]
+  shared <- u_terms %in% u_terms[duplicated(u_terms)]
+  u_terms[shared] <- paste0(u_terms[shared], " [", u_ids[shared], "]")
+  u_terms[match(ids, u_ids)]
+}
+
+#' Display labels for a plotted enrichment frame
+#'
+#' Optionally shortens `Term` (\code{.paste.char}), then appends the identifier
+#' to every label shared by more than one identifier (\code{"label [ID]"}), so
+#' each identifier is its own plot category. Labels are computed after
+#' shortening, so two labels that only differ in whitespace stay distinct. The
+#' identifier is `Annot` (ORA result) or `pathway` (GSEA result); a frame with
+#' neither is returned with only the shortening applied.
+#' @param df data.frame with a `Term` column
+#' @param short logical, shorten labels first
+#' @return data.frame with `Term` replaced by the display label
+#' @keywords internal
+#' @noRd
+.ora_display_terms <- function(df, short = FALSE) {
+  if (!"Term" %in% names(df) || nrow(df) == 0L) return(df)
+  terms <- as.character(df$Term)
+  if (isTRUE(short)) terms <- vapply(terms, function(x) .paste.char(x, n = 6), character(1),
+                                     USE.NAMES = FALSE)
+  id_col <- intersect(c("Annot", "pathway"), names(df))
+  if (length(id_col)) {
+    ids <- as.character(df[[id_col[1L]]])
+    terms <- .gsea_display_labels(ids, ids, terms)
+  }
+  df$Term <- terms
   df
 }
 

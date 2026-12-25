@@ -7,7 +7,7 @@
 \alias{richTermSim,GSEAResult-method}
 \alias{ggtermsim}
 \alias{ggTermSim}
-\title{Enrichment map — term similarity network}
+\title{Enrichment map - term similarity network}
 \usage{
 richTermSim(
   object,

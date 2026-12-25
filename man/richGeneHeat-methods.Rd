@@ -162,9 +162,9 @@ richGeneHeat(
 
 \item{high}{colour for positive FC (or high significance when fc=NULL)}
 
-\item{na.fill}{tile fill colour for gene-term combinations with no data (default \code{"grey90"})}
+\item{na.fill}{fill for missing gene-term combinations}
 
-\item{border.color}{tile border colour (default \code{"grey40"})}
+\item{border.color}{tile border colour}
 
 \item{label.cutoff}{absolute FC above which gene names are shown}
 
