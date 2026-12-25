@@ -311,7 +311,10 @@ richUpset <- function(x,
     # Align the bar chart and matrix on their shared intersection x-axis so
     # their panels have identical widths, then place them with ggdraw for
     # pixel-accurate positioning regardless of y-axis label width.
-    aligned <- align_plots(p_bars, p_matrix, align = "v", axis = "lr")
+    # First match the matrix panel height to the set-size panel so the set bars
+    # stay on their matrix rows, then match the widths of bars and matrix.
+    rows <- align_plots(p_setsize, p_matrix, align = "h", axis = "tb")
+    aligned <- align_plots(p_bars, rows[[2]], align = "v", axis = "lr")
     set_w  <- 0.15
     main_w <- 1 - set_w
     top_h  <- 0.6
@@ -319,7 +322,7 @@ richUpset <- function(x,
 
     final_plot <- ggdraw() +
       draw_plot(aligned[[1]], x = set_w, y = bot_h, width = main_w, height = top_h) +
-      draw_plot(p_setsize,    x = 0,     y = 0,     width = set_w,  height = bot_h) +
+      draw_plot(rows[[1]],    x = 0,     y = 0,     width = set_w,  height = bot_h) +
       draw_plot(aligned[[2]], x = set_w, y = 0,     width = main_w, height = bot_h)
   } else {
     final_plot <- plot_grid(p_bars, p_matrix, ncol = 1, rel_heights = c(0.6, 0.4),
